@@ -1,3 +1,5 @@
+from typing import Optional
+
 import tree_sitter as ts
 
 from astchunk.preprocessing import ByteRange
@@ -17,7 +19,9 @@ class ASTNode:
         - ancestors: ancestors of the node (list of tree-sitter nodes)
     """
 
-    def __init__(self, ts_node: ts.Node, node_size: int, ancestors: list[ts.Node] = []):
+    def __init__(self, ts_node: ts.Node, node_size: int, ancestors: Optional[list[ts.Node]] = None):
+        if ancestors is None:
+            ancestors = []
         self.node = ts_node
         self.node_size = node_size
         self.ancestors = ancestors
