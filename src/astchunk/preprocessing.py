@@ -1,7 +1,7 @@
 import string
-import numpy as np
 from dataclasses import dataclass
 
+import numpy as np
 import tree_sitter as ts
 
 
@@ -64,7 +64,10 @@ def get_nodes_in_brange(root_node: ts.Node, brange: ByteRange) -> list[ts.Node]:
 
     return results
 
-def get_largest_node_in_brange(ts_node: ts.Node, brange: ByteRange, size_option: str = "non-ws") -> int:
+
+def get_largest_node_in_brange(
+    ts_node: ts.Node, brange: ByteRange, size_option: str = "non-ws"
+) -> int:
     """
     Return the size of the largest node (in bytes or non-whitespace char) in the given byte range.
     """
@@ -81,6 +84,7 @@ def get_largest_node_in_brange(ts_node: ts.Node, brange: ByteRange, size_option:
 
     return max(node_sizes)
 
+
 def preprocess_nws_count(bstring: bytes) -> np.ndarray:
     """
     Given a byte string, construct a cumulative sum array that keeps track of non-whitespace char count at each index.
@@ -93,6 +97,7 @@ def preprocess_nws_count(bstring: bytes) -> np.ndarray:
     nws_cumsum = np.concatenate([[0], is_nws_cumsum])
     return nws_cumsum
 
+
 def get_nws_count(nws_cumsum: np.ndarray, brange: ByteRange) -> int:
     """
     Look up the non-whitespace char count within the given byte range.
@@ -101,6 +106,7 @@ def get_nws_count(nws_cumsum: np.ndarray, brange: ByteRange) -> int:
         - need to convert int64 to int for json dump
     """
     return int(nws_cumsum[brange.stop] - nws_cumsum[brange.start])
+
 
 def get_nws_count_direct(code: str) -> int:
     """
