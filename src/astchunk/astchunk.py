@@ -1,6 +1,48 @@
 from astchunk.astnode import ASTNode
 from astchunk.preprocessing import ByteRange, get_nws_count_direct
 
+# Structural node types used to build ancestor paths (class/function hierarchy).
+# This is a flat set covering all supported languages — tree-sitter node type names
+# are globally unique across grammars, so a single set works for all languages.
+ANCESTOR_NODE_TYPES: frozenset[str] = frozenset(
+    {
+        # Python
+        "class_definition",
+        "function_definition",
+        # Java / C# / TypeScript
+        "class_declaration",
+        "abstract_class_declaration",
+        "interface_declaration",
+        "enum_declaration",
+        "struct_declaration",
+        "record_declaration",
+        "method_declaration",
+        "constructor_declaration",
+        "function_declaration",
+        "method_definition",
+        # Go
+        "type_declaration",
+        # Rust
+        "struct_item",
+        "enum_item",
+        "trait_item",
+        "impl_item",
+        "function_item",
+        # Ruby
+        "class",
+        "module",
+        "method",
+        "singleton_method",
+        "singleton_class",
+        # C / C++
+        "struct_specifier",
+        "class_specifier",
+        "namespace_definition",
+        # Bash
+        # (function_definition already included from Python)
+    }
+)
+
 
 class ASTChunk:
     """
@@ -104,27 +146,26 @@ class ASTChunk:
 
         return code
 
-    def build_chunk_ancestors(self, node_ancestors: list[ASTNode]) -> list[ASTNode]:
+    def build_chunk_ancestors(self, node_ancestors: list[ASTNode]) -> list[str]:
         """
         Build the class/function path to the chunk. The path is built from the ancestors of the first
-        ASTNode in the window. We only keep the ancestors that are class or function definitions.
+        ASTNode in the window. We only keep the ancestors that are structural definitions
+        (classes, functions, methods, modules, etc.) as identified by ANCESTOR_NODE_TYPES.
 
         The intuition is that we want to record where the chunk is located in the AST. This can be useful
         for downstream tasks such as code retrieval (e.g., disambiguating between different functions with the same name).
-        For each ancestor that is a class or function definition, we extract the first line in the ancestor's text.
-        This simple heuristic is also commonly used in software patching tasks, such as generating GitHub issue fixes,
-        where identifying the location of a change is an essential part of the patch.
+        For each structural ancestor, we extract the first line in the ancestor's text.
 
         Args:
             node_ancestors: list of tree-sitter nodes that are ancestors of the first ASTNode in the window
 
         Returns:
-            List of ancestors that are class or function definitions
+            List of first-line strings for ancestors that are structural definitions
         """
         chunk_ancestors = []
 
         for node in node_ancestors:
-            if any([node.type == "class_definition", node.type == "function_definition"]):
+            if node.type in ANCESTOR_NODE_TYPES:
                 chunk_ancestors.append(node.text.decode("utf8").split("\n")[0])
 
         return chunk_ancestors

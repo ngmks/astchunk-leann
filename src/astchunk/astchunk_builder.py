@@ -3,21 +3,76 @@ from collections.abc import Generator
 import numpy as np
 import pyrsistent
 import tree_sitter as ts
-import tree_sitter_c_sharp as tscsharp
-import tree_sitter_java as tsjava
-import tree_sitter_python as tspython
-import tree_sitter_typescript as tstypescript
+from tree_sitter_language_pack import get_parser
 
 from astchunk.astchunk import ASTChunk
 from astchunk.astnode import ASTNode
 from astchunk.preprocessing import ByteRange, get_nws_count, preprocess_nws_count
+
+# Maps user-facing language names (and aliases) to tree-sitter-language-pack identifiers.
+LANGUAGE_MAP: dict[str, str] = {
+    # Original 4 languages
+    "python": "python",
+    "java": "java",
+    "csharp": "csharp",
+    "c_sharp": "csharp",
+    "typescript": "tsx",
+    "tsx": "tsx",
+    "javascript": "javascript",
+    "jsx": "javascript",
+    # Systems languages
+    "c": "c",
+    "cpp": "cpp",
+    "c++": "cpp",
+    "rust": "rust",
+    "go": "go",
+    "golang": "go",
+    "zig": "zig",
+    "nim": "nim",
+    # JVM / .NET
+    "kotlin": "kotlin",
+    "scala": "scala",
+    # Scripting languages
+    "ruby": "ruby",
+    "php": "php",
+    "perl": "perl",
+    "lua": "lua",
+    "r": "r",
+    "julia": "julia",
+    "dart": "dart",
+    "elixir": "elixir",
+    "erlang": "erlang",
+    # Shell
+    "bash": "bash",
+    "shell": "bash",
+    # Functional
+    "haskell": "haskell",
+    "ocaml": "ocaml",
+    "clojure": "clojure",
+    # Web
+    "html": "html",
+    "css": "css",
+    "vue": "vue",
+    "svelte": "svelte",
+    # Other
+    "swift": "swift",
+    "sql": "sql",
+    "make": "make",
+    "cmake": "cmake",
+    "dockerfile": "dockerfile",
+}
+
+
+def get_supported_languages() -> list[str]:
+    """Return a sorted list of all supported language names (including aliases)."""
+    return sorted(LANGUAGE_MAP.keys())
 
 
 class ASTChunkBuilder:
     """
     Attributes:
         - max_chunk_size: Maximum size for each AST chunk, using non-whitespace character count by default.
-        - language: Supported languages, currently including python, java, c# and typescript.
+        - language: Supported languages — use get_supported_languages() for the full list.
         - metadata_template: Type of metadata to store (e.g., start/end line number, path to file, etc).
     """
 
@@ -26,16 +81,14 @@ class ASTChunkBuilder:
         self.language: str = configs["language"]
         self.metadata_template: str = configs["metadata_template"]
 
-        if self.language == "python":
-            self.parser = ts.Parser(ts.Language(tspython.language()))
-        elif self.language == "java":
-            self.parser = ts.Parser(ts.Language(tsjava.language()))
-        elif self.language == "csharp":
-            self.parser = ts.Parser(ts.Language(tscsharp.language()))
-        elif self.language == "typescript":
-            self.parser = ts.Parser(ts.Language(tstypescript.language_tsx()))
-        else:
-            raise ValueError(f"Unsupported Programming Language: {self.language}!")
+        normalized = self.language.lower()
+        ts_language = LANGUAGE_MAP.get(normalized)
+        if ts_language is None:
+            available = ", ".join(get_supported_languages())
+            raise ValueError(
+                f"Unsupported language: '{self.language}'. Available languages: {available}"
+            )
+        self.parser = get_parser(ts_language)
 
     # ------------------------------ #
     #            Step #1             #
