@@ -54,6 +54,11 @@ LANGUAGE_MAP: dict[str, str] = {
     "css": "css",
     "vue": "vue",
     "svelte": "svelte",
+    # Config / Data
+    "json": "json",
+    "yaml": "yaml",
+    "toml": "toml",
+    "xml": "xml",
     # Other
     "swift": "swift",
     "sql": "sql",
